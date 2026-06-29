@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>探索真實自我：五大人格特質(OCEAN)深度評測與講師後台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* 隱藏滾動條但保持功能 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between">
+
+    <!-- 講師專屬後台 (置於頁面最上方) -->
+    <div id="admin-panel" class="w-full bg-slate-900 text-slate-100 border-b border-indigo-500/30 transition-all duration-300">
+        <!-- 摺疊標題欄 -->
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-2">
+            <div class="flex items-center space-x-2">
+                <span class="flex h-2 w-2 relative">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                <span class="font-bold text-xs md:text-sm tracking-wide text-indigo-300">👨‍🏫 講師管理後台 (實時數據同步)</span>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span class="text-[11px] text-slate-400 hidden sm:inline">解鎖密碼：<span class="text-indigo-200 font-mono">ocean888</span></span>
+                <button id="btn-toggle-admin" class="bg-slate-800 hover:bg-slate-700 text-xs text-white font-bold py-1.5 px-3 rounded-lg border border-slate-700 transition flex items-center space-x-1">
+                    <span id="toggle-admin-text">🔑 進入後台</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 密碼解鎖區域 -->
+        <div id="admin-auth-zone" class="hidden border-t border-slate-800 max-w-md mx-auto px-6 py-8 text-center space-y-4">
+            <h3 class="text-sm font-bold text-slate-300">請輸入講師授權密碼</h3>
+            <div class="flex space-x-2 justify-center">
+                <input type="password" id="admin-password-input" placeholder="請輸入密碼" class="bg-slate-800 border border-slate-700 text-white text-sm rounded-xl px-4 py-2 w-48 text-center focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <button id="btn-submit-password" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-xl text-sm transition">確定</button>
+            </div>
+            <p id="auth-error-msg" class="text-xs text-rose-400 hidden">密碼錯誤，提示密碼為 ocean888</p>
+        </div>
+
+        <!-- 講師主控制面板 (解鎖後顯示) -->
+        <div id="admin-main-dashboard" class="hidden border-t border-slate-800 max-w-6xl mx-auto px-4 py-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- 左側：填答統計指標 & 最近名單 -->
+                <div class="lg:col-span-5 space-y-4 flex flex-col justify-between">
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">📊 填答指標概覽</h4>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="bg-slate-800/60 p-4 rounded-2xl border border-slate-700/50">
+                                <span class="text-xs text-slate-400 block">累計填答人數</span>
+                                <span id="admin-total-respondents" class="text-2xl md:text-3xl font-black text-white font-mono">0</span>
+                                <span class="text-[10px] text-slate-500 block mt-1">即時同步</span>
+                            </div>
+                            <div class="bg-slate-800/60 p-4 rounded-2xl border border-slate-700/50">
+                                <span class="text-xs text-slate-400 block">活躍核心特質</span>
+                                <span id="admin-top-trait" class="text-sm md:text-base font-bold text-indigo-300 truncate block mt-1">計算中...</span>
+                                <span class="text-[10px] text-slate-500 block mt-1">群體佔比最多</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 最近填答紀錄 -->
+                    <div class="flex-grow pt-2">
+                        <div class="flex justify-between items-center mb-2">
+                            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">📋 最近填答紀錄</h4>
+                            <button id="btn-reset-demo" class="text-[10px] text-slate-500 hover:text-rose-400 underline">重置模擬數據</button>
+                        </div>
+                        <div class="bg-slate-800/60 rounded-2xl border border-slate-700/50 p-2 overflow-hidden">
+                            <div class="max-h-[160px] overflow-y-auto no-scrollbar text-xs">
+                                <table class="w-full text-left">
+                                    <thead>
+                                        <tr class="text-slate-500 border-b border-slate-700 text-[10px]">
+                                            <th class="pb-1.5 pl-2">使用者代碼</th>
+                                            <th class="pb-1.5">時間</th>
+                                            <th class="pb-1.5 text-right pr-2">主要傾向</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="admin-submissions-tbody" class="divide-y divide-slate-800 text-slate-300">
+                                        <!-- 動態插入 -->
+                                        <tr>
+                                            <td colspan="3" class="text-center py-4 text-slate-500">尚無填答數據</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右側：大五人格特質群體平均統計圖 -->
+                <div class="lg:col-span-7 bg-slate-800/40 rounded-2xl p-4 border border-slate-700/50 flex flex-col">
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex justify-between items-center">
+                        <span>📈 團體大五人格特質平均分數分佈</span>
+                        <span class="text-[10px] text-emerald-400">平均分數 (0 - 100%)</span>
+                    </h4>
+                    <div class="w-full flex-grow relative min-h-[200px] flex items-center justify-center">
+                        <canvas id="adminStatisticsChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+            
+            <div class="mt-4 pt-4 border-t border-slate-800 text-right">
+                <button id="btn-close-admin" class="text-xs text-slate-400 hover:text-white">✕ 收合講師面板</button>
+            </div>
+        </div>
+    </div>
+
+    <header class="bg-white border-b border-slate-100 py-4 px-6 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <span class="text-indigo-600 font-extrabold text-xl tracking-wider">OCEAN</span>
+                <span class="text-xs bg-indigo-50 text-indigo-700 font-bold px-2 py-1 rounded-full border border-indigo-100">五大人格測驗</span>
+            </div>
+            <div class="text-xs text-slate-400 font-medium">學術理論基礎 · 專業量化分析</div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 py-6 md:py-10 flex flex-col justify-center">
+        
+        <!-- 1. 開始畫面 (Start Screen) -->
+        <div id="start-screen" class="bg-white rounded-3xl p-6 md:p-10 shadow-xl border border-slate-100 text-center space-y-6 max-w-2xl mx-auto w-full transition-all duration-300">
+            <div class="w-20 h-20 bg-indigo-50 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-indigo-100">
+                <svg class="w-10 h-10 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+                </svg>
+            </div>
+            <h1 class="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">探索真實自我</h1>
+            <p class="text-slate-500 text-sm md:text-base leading-relaxed max-w-md mx-auto">
+                「五大人格特質 (Big Five)」是當代心理學界公認最客觀、最完整的科學人格分類系統。本評測包含 20 道精選情境題，將全方位為您描繪特質光譜，並提供深度成長建議。
+            </p>
+            
+            <div class="grid grid-cols-2 gap-3 py-4 text-left max-w-md mx-auto text-xs md:text-sm">
+                <div class="flex items-center space-x-2 text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span class="text-emerald-500 font-bold">✓</span>
+                    <span>用時約 3-5 分鐘</span>
+                </div>
+                <div class="flex items-center space-x-2 text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span class="text-emerald-500 font-bold">✓</span>
+                    <span>即時獲得雷達分析圖</span>
+                </div>
+                <div class="flex items-center space-x-2 text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span class="text-emerald-500 font-bold">✓</span>
+                    <span>個人化職涯與社交建議</span>
+                </div>
+                <div class="flex items-center space-x-2 text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span class="text-emerald-500 font-bold">✓</span>
+                    <span>手機完美適配防殘留</span>
+                </div>
+            </div>
+
+            <button id="btn-start" class="w-full max-w-md bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold py-4 px-6 rounded-2xl transition duration-150 transform active:scale-95 shadow-lg shadow-indigo-150 text-base">
+                開始進行評測
+            </button>
+        </div>
+
+        <!-- 2. 題目畫面 -->
+        <div id="quiz-screen" class="hidden bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-slate-100 space-y-6 max-w-2xl mx-auto w-full transition-all duration-300">
+            <!-- 進度列與指示器 -->
+            <div class="space-y-2">
+                <div class="flex justify-between items-center text-xs font-bold text-slate-400">
+                    <span id="quiz-progress-text" class="text-indigo-600">題目 1 / 20</span>
+                    <span id="quiz-percentage">5%</span>
+                </div>
+                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                    <div id="quiz-progress-bar" class="bg-indigo-600 h-2 rounded-full transition-all duration-300" style="width: 5%"></div>
+                </div>
+            </div>
+
+            <!-- 題目區 -->
+            <div class="py-4 min-h-[80px] flex items-center justify-center">
+                <h2 id="question-text" class="text-lg md:text-xl font-bold text-slate-800 text-center leading-snug">
+                    正在載入題目...
+                </h2>
+            </div>
+
+            <div id="options-container" class="space-y-3">
+                <!-- 5點里克特量表 -->
+                <button data-value="5" class="option-btn w-full flex items-center justify-between p-4 rounded-2xl border-2 border-slate-100 hover:border-indigo-200 hover:bg-indigo-50/30 text-left transition duration-150">
+                    <span class="font-semibold text-slate-700 text-sm md:text-base">非常同意</span>
+                    <span class="w-5 h-5 rounded-full border border-slate-300 flex items-center justify-center flex-shrink-0">
+                        <span class="dot w-3 h-3 rounded-full bg-indigo-600 scale-0 transition-transform duration-150"></span>
+                    </span>
+                </button>
+                <button data-value="4" class="option-btn w-full flex items-center justify-between p-4 rounded-2xl border-2 border-slate-100 hover:border-indigo-200 hover:bg-indigo-50/30 text-left transition duration-150">
+                    <span class="font-semibold text-slate-700 text-sm md:text-base">同意</span>
+                    <span class="w-5 h-5 rounded-full border border-slate-300 flex items-center justify-center flex-shrink-0">
+                        <span class="dot w-3 h-3 rounded-full bg-indigo-600 scale-0 transition-transform duration-150"></span>
+                    </span>
+                </button>
+                <button data-value="3" class="option-btn w-full flex items-center justify-between p-4 rounded-2xl border-2 border-slate-100 hover:border-indigo-200 hover:bg-indigo-50/30 text-left transition duration-150">
+                    <span class="font-semibold text-slate-700 text-sm md:text-base">中立 / 普通</span>
+                    <span class="w-5 h-5 rounded-full border border-slate-300 flex items-center justify-center flex-shrink-0">
+                        <span class="dot w-3 h-3 rounded-full bg-indigo-600 scale-0 transition-transform duration-150"></span>
+                    </span>
+                </button>
+                <button data-value="2" class="option-btn w-full flex items-center justify-between p-4 rounded-2xl border-2 border-slate-100 hover:border-indigo-200 hover:bg-indigo-50/30 text-left transition duration-150">
+                    <span class="font-semibold text-slate-700 text-sm md:text-base">不同意</span>
+                    <span class="w-5 h-5 rounded-full border border-slate-300 flex items-center justify-center flex-shrink-0">
+                        <span class="dot w-3 h-3 rounded-full bg-indigo-600 scale-0 transition-transform duration-150"></span>
+                    </span>
+                </button>
+                <button data-value="1" class="option-btn w-full flex items-center justify-between p-4 rounded-2xl border-2 border-slate-100 hover:border-indigo-200 hover:bg-indigo-50/30 text-left transition duration-150">
+                    <span class="font-semibold text-slate-700 text-sm md:text-base">非常不同意</span>
+                    <span class="w-5 h-5 rounded-full border border-slate-300 flex items-center justify-center flex-shrink-0">
+                        <span class="dot w-3 h-3 rounded-full bg-indigo-600 scale-0 transition-transform duration-150"></span>
+                    </span>
+                </button>
+            </div>
+
+            <!-- 導航控制鍵 -->
+            <div class="flex justify-between items-center pt-4 border-t border-slate-100">
+                <button id="btn-prev" class="px-5 py-3 rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-slate-50 font-semibold text-sm transition flex items-center space-x-1">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                    <span>上一題</span>
+                </button>
+                <button id="btn-skip" class="px-5 py-3 rounded-xl text-slate-300 hover:text-slate-400 font-semibold text-sm transition">
+                    暫時跳過
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. 結果畫面 -->
+        <div id="result-screen" class="hidden space-y-8 pb-10 transition-all duration-300">
+            <!-- 結果卡片首部 -->
+            <div class="bg-gradient-to-br from-indigo-900 via-indigo-950 to-slate-900 rounded-3xl p-6 md:p-10 text-white shadow-xl text-center space-y-4">
+                <div class="inline-block px-3 py-1 bg-indigo-500/20 text-indigo-300 rounded-full text-xs font-bold border border-indigo-400/20">
+                    評測結果報告已生成
+                </div>
+                <h2 class="text-2xl md:text-4xl font-black tracking-tight">您專屬的五大人格特質圖譜</h2>
+                <p class="text-slate-300 text-sm md:text-base max-w-2xl mx-auto leading-relaxed">
+                    本分析基於您對 20 道關鍵量化指標題目的回應。人格特質並無絕對的優劣之分，而是反映了您在思考、感受以及與世界互動時的預設傾向。
+                </p>
+                <div id="primary-trait-badge" class="inline-block mt-2 bg-indigo-500/20 px-4 py-2 rounded-2xl border border-indigo-400/30 text-indigo-200 text-sm font-semibold">
+                    核心特質傾向：開放探索型
+                </div>
+            </div>
+
+            <!-- 雷達圖與簡要說明 (雙欄佈局) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- 雷達圖容器 -->
+                <div class="bg-white rounded-3xl p-6 shadow-md border border-slate-100 flex flex-col justify-center items-center">
+                    <h3 class="text-slate-800 font-bold mb-4 text-center self-start flex items-center space-x-2">
+                        <span class="w-3 h-3 bg-indigo-600 rounded-full"></span>
+                        <span>特質雷達圖分佈</span>
+                    </h3>
+                    <div class="w-full max-w-[320px] aspect-square flex items-center justify-center">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- 各維度概覽與雷達對照 -->
+                <div class="bg-white rounded-3xl p-6 shadow-md border border-slate-100 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-slate-800 font-bold mb-3 flex items-center space-x-2">
+                            <span class="w-3 h-3 bg-violet-600 rounded-full"></span>
+                            <span>人格指數概覽</span>
+                        </h3>
+                        <p class="text-slate-500 text-xs md:text-sm leading-relaxed mb-4">
+                            五大模型（Big Five / OCEAN）是目前最具共識的人格分析法。下方指針顯示了您在各光譜的落點。
+                        </p>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between text-xs p-2 rounded-xl bg-slate-50 border border-slate-100">
+                            <span class="font-bold text-indigo-900">O - 開放性 (Openness)</span>
+                            <span id="label-o-score" class="font-mono font-bold text-indigo-600">--%</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs p-2 rounded-xl bg-slate-50 border border-slate-100">
+                            <span class="font-bold text-indigo-900">C - 嚴謹性 (Conscientiousness)</span>
+                            <span id="label-c-score" class="font-mono font-bold text-indigo-600">--%</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs p-2 rounded-xl bg-slate-50 border border-slate-100">
+                            <span class="font-bold text-indigo-900">E - 外向性 (Extraversion)</span>
+                            <span id="label-e-score" class="font-mono font-bold text-indigo-600">--%</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs p-2 rounded-xl bg-slate-50 border border-slate-100">
+                            <span class="font-bold text-indigo-900">A - 親和性 (Agreeableness)</span>
+                            <span id="label-a-score" class="font-mono font-bold text-indigo-600">--%</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs p-2 rounded-xl bg-slate-50 border border-slate-100">
+                            <span class="font-bold text-indigo-900">N - 情緒不穩定性 (Neuroticism)</span>
+                            <span id="label-n-score" class="font-mono font-bold text-indigo-600">--%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 md:p-8 shadow-md border border-slate-100 space-y-8">
+                <h3 class="text-lg font-extrabold text-slate-900 flex items-center space-x-2 border-b border-slate-100 pb-4">
+                    <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    <span>五大核心特質連續光譜分析</span>
+                </h3>
+
+                <!-- 光譜項：開放性 -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-slate-800 text-sm md:text-base">經驗開放性 (Openness)</span>
+                        <span id="val-o" class="text-indigo-600 font-bold font-mono">0%</span>
+                    </div>
+                    <p class="text-xs text-slate-400">代表想像力、好奇心、求知慾，以及對新穎、藝術體驗的接受程度。</p>
+                    <div class="relative pt-4 pb-2">
+                        <!-- 連續背景條 -->
+                        <div class="h-3 w-full bg-gradient-to-r from-teal-100 via-indigo-200 to-indigo-600 rounded-full"></div>
+                        <!-- 指針游標 -->
+                        <div id="pointer-o" class="absolute top-[10px] w-5 h-5 bg-white border-4 border-indigo-600 rounded-full shadow-md -ml-2.5 transition-all duration-1000" style="left: 50%;"></div>
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>務實守信 (低得分)</span>
+                            <span>中庸平衡</span>
+                            <span>富有創意、好奇探索 (高得分)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 光譜項：嚴謹性 -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-slate-800 text-sm md:text-base">嚴謹自律性 (Conscientiousness)</span>
+                        <span id="val-c" class="text-indigo-600 font-bold font-mono">0%</span>
+                    </div>
+                    <p class="text-xs text-slate-400">代表條理性、責任感、自律能力以及追求卓越和規劃未來的傾向。</p>
+                    <div class="relative pt-4 pb-2">
+                        <div class="h-3 w-full bg-gradient-to-r from-yellow-100 via-amber-200 to-amber-600 rounded-full"></div>
+                        <div id="pointer-c" class="absolute top-[10px] w-5 h-5 bg-white border-4 border-amber-600 rounded-full shadow-md -ml-2.5 transition-all duration-1000" style="left: 50%;"></div>
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>隨興自由 (低得分)</span>
+                            <span>中庸平衡</span>
+                            <span>高度條理、嚴謹自律 (高得分)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 光譜項：外向性 -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-slate-800 text-sm md:text-base">外向社交性 (Extraversion)</span>
+                        <span id="val-e" class="text-indigo-600 font-bold font-mono">0%</span>
+                    </div>
+                    <p class="text-xs text-slate-400">代表社交活力、自信心、能量來源（來自社交活動或獨處時間）。</p>
+                    <div class="relative pt-4 pb-2">
+                        <div class="h-3 w-full bg-gradient-to-r from-sky-100 via-sky-300 to-sky-600 rounded-full"></div>
+                        <div id="pointer-e" class="absolute top-[10px] w-5 h-5 bg-white border-4 border-sky-600 rounded-full shadow-md -ml-2.5 transition-all duration-1000" style="left: 50%;"></div>
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>內斂獨處、寧靜 (低得分)</span>
+                            <span>中庸平衡</span>
+                            <span>熱情活潑、熱愛社交 (高得分)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 光譜項：親和性 -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-slate-800 text-sm md:text-base">利他親和性 (Agreeableness)</span>
+                        <span id="val-a" class="text-indigo-600 font-bold font-mono">0%</span>
+                    </div>
+                    <p class="text-xs text-slate-400">代表利他主義、同理心、合作精神，以及對他人的信任和友好程度。</p>
+                    <div class="relative pt-4 pb-2">
+                        <div class="h-3 w-full bg-gradient-to-r from-emerald-100 via-emerald-200 to-emerald-600 rounded-full"></div>
+                        <div id="pointer-a" class="absolute top-[10px] w-5 h-5 bg-white border-4 border-emerald-600 rounded-full shadow-md -ml-2.5 transition-all duration-1000" style="left: 50%;"></div>
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>理性務實、競爭性強 (低得分)</span>
+                            <span>中庸平衡</span>
+                            <span>溫暖善良、利他包容 (高得分)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 光譜項：情緒不穩定性 -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-slate-800 text-sm md:text-base">情緒波動性 / 神經質 (Neuroticism)</span>
+                        <span id="val-n" class="text-indigo-600 font-bold font-mono">0%</span>
+                    </div>
+                    <p class="text-xs text-slate-400">代表對環境威脅、壓力及負面情緒（焦慮、沮喪）的敏感度和反應程度。</p>
+                    <div class="relative pt-4 pb-2">
+                        <div class="h-3 w-full bg-gradient-to-r from-rose-100 via-rose-200 to-rose-600 rounded-full"></div>
+                        <div id="pointer-n" class="absolute top-[10px] w-5 h-5 bg-white border-4 border-rose-600 rounded-full shadow-md -ml-2.5 transition-all duration-1000" style="left: 50%;"></div>
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>情緒沉穩、抗壓性強 (低得分)</span>
+                            <span>中庸平衡</span>
+                            <span>情感細膩、敏感度高 (高得分)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 md:p-8 shadow-md border border-slate-100 space-y-6">
+                <h3 class="text-lg font-extrabold text-slate-900 flex items-center space-x-2">
+                    <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                    <span>深度性格解析</span>
+                </h3>
+                
+                <div id="analysis-text-container" class="space-y-4 text-slate-600 text-sm md:text-base leading-relaxed">
+                    載入中...
+                </div>
+            </div>
+
+            <!-- 專屬成長建議 -->
+            <div class="bg-slate-900 rounded-3xl p-6 md:p-8 text-white space-y-6 shadow-xl">
+                <h3 class="text-lg font-extrabold text-indigo-400 flex items-center space-x-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    <span>給您的個人專屬黃金建議</span>
+                </h3>
+                <div id="suggestions-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- JS 動態插入建議項目 -->
+                </div>
+            </div>
+
+            <!-- 操作按鈕 (已依需求移除分享報告連結按鈕) -->
+            <div class="flex flex-col sm:flex-row justify-center items-center gap-4">
+                <button id="btn-restart" class="w-full sm:w-auto bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3.5 px-8 rounded-2xl transition duration-150 transform active:scale-95 text-sm md:text-base">
+                    重新測驗
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-white border-t border-slate-100 py-6 text-center text-xs text-slate-400 space-y-1">
+        <p>© 2026 OCEAN Personality Insight. 依據大五人格心理學標準量表設計。</p>
+        <p class="px-4">此研究結果僅作個人成長及探索用途，不構成正式臨床心理醫療診斷。</p>
+    </footer>
+
+    <!-- 使用 Firebase Modules 實作數據同步 -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // APP 及 Firebase 系統變數整合 (遵循規則 1、2、3)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-big-five-quiz';
+        
+        // 內建備用 Firebase 模擬配置（若系統未提供則使用 in-memory 動態模擬，確保極端環境 100% 正常運行且講師統計圖可顯示）
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : { apiKey: "dummy-key", authDomain: "dummy-auth", projectId: "dummy-project" };
+
+        let db = null;
+        let auth = null;
+        let isFirebaseConnected = false;
+
+        // 模擬的記憶體資料庫 (若未連上 Firebase 的應急方案)
+        let mockSubmissions = [
+            { id: "S-8742", time: "10分前", O: 85, C: 45, E: 90, A: 70, N: 30, trait: "E" },
+            { id: "S-5192", time: "30分前", O: 40, C: 80, E: 35, A: 60, N: 45, trait: "C" },
+            { id: "S-3345", time: "1小時前", O: 90, C: 60, E: 50, A: 85, N: 55, trait: "O" },
+            { id: "S-9011", time: "2小時前", O: 65, C: 75, E: 70, A: 90, N: 25, trait: "A" }
+        ];
+
+        // 題目庫定義 (4題 * 5維度 = 20題)
+        const questions = [
+            { id: 1, trait: 'E', text: '我覺得自己是個社交活躍、有話直說的人。', scoreSign: 1 },
+            { id: 2, trait: 'A', text: '我容易對他人產生同理心，且樂於體諒別人。', scoreSign: 1 },
+            { id: 3, trait: 'C', text: '我做事情很有條理，並且傾向提前做好規劃。', scoreSign: 1 },
+            { id: 4, trait: 'N', text: '我容易感到焦慮、緊張或覺得生活壓力很大。', scoreSign: 1 },
+            { id: 5, trait: 'O', text: '我對新事物、藝術、美感或哲學思辨深感興趣。', scoreSign: 1 },
+            { id: 6, trait: 'E', text: '在陌生的人群或社交場合中，我傾向保持安靜和內向。', scoreSign: -1 },
+            { id: 7, trait: 'A', text: '有時候我對人講話比較直接，容易顯得苛刻或挑剔。', scoreSign: -1 },
+            { id: 8, trait: 'C', text: '我有時比較隨性甚至有些懶散，容易出現拖延傾向。', scoreSign: -1 },
+            { id: 9, trait: 'N', text: '即使面對高壓環境，我依然能保持極度平靜與理智。', scoreSign: -1 },
+            { id: 10, trait: 'O', text: '我比較務實，傾向採取熟悉與傳統的做事方式。', scoreSign: -1 },
+            { id: 11, trait: 'E', text: '我喜歡成為聚會或人群中大家關注的焦點。', scoreSign: 1 },
+            { id: 12, trait: 'A', text: '我普遍相信人性本善，認為大多數人都是誠實可信的。', scoreSign: 1 },
+            { id: 13, stroke: 1, trait: 'C', text: '我追求完美，做事極其注重細節且不輕易妥協。', scoreSign: 1 },
+            { id: 14, trait: 'N', text: '我的情緒起伏較大，有時會突然覺得心煩意亂。', scoreSign: 1 },
+            { id: 15, trait: 'O', text: '我熱愛學習奇特、新穎的理論，或是深入探討複雜抽象的問題。', scoreSign: 1 },
+            { id: 16, trait: 'E', text: '比起熱鬧的聚會，我寧願獨處或待在安靜舒適的地方。', scoreSign: -1 },
+            { id: 17, trait: 'A', text: '我不喜歡跟人爭執，有時寧可委屈自己也要維持和諧。', scoreSign: 1 },
+            { id: 18, trait: 'C', text: '我常常丟三落四，或是難以精準遵循約定的計畫與時程。', scoreSign: -1 },
+            { id: 19, trait: 'N', text: '我很少會感到沮喪、悲傷或是陷入負面情緒中太久。', scoreSign: -1 },
+            { id: 20, trait: 'O', text: '我對太抽象的藝術或概念不感興趣，更喜歡與生活實務相關的事物。', scoreSign: -1 }
+        ];
+
+        // 狀態管理
+        let currentIndex = 0;
+        let userAnswers = Array(questions.length).fill(null);
+        let radarChartInstance = null;
+        let adminChartInstance = null;
+        let isAdminUnlocked = false;
+
+        // DOM 元素
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const questionText = document.getElementById('question-text');
+        const progressText = document.getElementById('quiz-progress-text');
+        const progressPercentage = document.getElementById('quiz-percentage');
+        const progressBar = document.getElementById('quiz-progress-bar');
+        const optionButtons = document.querySelectorAll('.option-btn');
+        const btnPrev = document.getElementById('btn-prev');
+        const btnSkip = document.getElementById('btn-skip');
+        const btnStart = document.getElementById('btn-start');
+        const btnRestart = document.getElementById('btn-restart');
+
+        // 講師後台 DOM
+        const adminPanel = document.getElementById('admin-panel');
+        const btnToggleAdmin = document.getElementById('btn-toggle-admin');
+        const toggleAdminText = document.getElementById('toggle-admin-text');
+        const adminAuthZone = document.getElementById('admin-auth-zone');
+        const adminMainDashboard = document.getElementById('admin-main-dashboard');
+        const adminPasswordInput = document.getElementById('admin-password-input');
+        const btnSubmitPassword = document.getElementById('btn-submit-password');
+        const authErrorMsg = document.getElementById('auth-error-msg');
+        const btnCloseAdmin = document.getElementById('btn-close-admin');
+        const adminTotalRespondents = document.getElementById('admin-total-respondents');
+        const adminTopTrait = document.getElementById('admin-top-trait');
+        const adminSubmissionsTbody = document.getElementById('admin-submissions-tbody');
+        const btnResetDemo = document.getElementById('btn-reset-demo');
+
+        // 初始化 Firebase 連接 (遵循 RULE 3: 先 Auth 後 Query)
+        async function connectFirebase() {
+            try {
+                if (firebaseConfig.apiKey === "dummy-key") {
+                    console.log("正在使用模擬記憶體資料庫...");
+                    updateLecturerDashboard(mockSubmissions);
+                    return;
+                }
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // Priority custom token login
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                isFirebaseConnected = true;
+                listenToCloudSubmissions();
+            } catch (err) {
+                console.error("Firebase 連線失敗，啟動備份模擬機制：", err);
+                updateLecturerDashboard(mockSubmissions);
+            }
+        }
+
+        // 監聽雲端作答數據 (遵循 RULE 1 & RULE 2)
+        function listenToCloudSubmissions() {
+            if (!isFirebaseConnected || !db) return;
+
+            // 嚴格依循路徑規則：/artifacts/{appId}/public/data/submissions
+            const collectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'submissions');
+            
+            // 使用無 orderBy/where 的簡單查詢，確保 100% 執行成功
+            onSnapshot(collectionRef, (snapshot) => {
+                const cloudData = [];
+                snapshot.forEach((doc) => {
+                    const data = doc.data();
+                    cloudData.push({
+                        id: doc.id.substring(0, 6).toUpperCase(),
+                        time: data.timestamp ? new Date(data.timestamp).toLocaleTimeString() : '剛剛',
+                        O: data.O,
+                        C: data.C,
+                        E: data.E,
+                        A: data.A,
+                        N: data.N,
+                        trait: data.dominantTrait
+                    });
+                });
+
+                if (cloudData.length > 0) {
+                    updateLecturerDashboard(cloudData);
+                } else {
+                    // 若雲端為空，則先以模擬數據鋪底展示
+                    updateLecturerDashboard(mockSubmissions);
+                }
+            }, (error) => {
+                console.error("即時資料庫訂閱失敗：", error);
+                updateLecturerDashboard(mockSubmissions);
+            });
+        }
+
+        // 儲存填答結果到雲端或模擬庫
+        async function saveSubmission(scores, dominant) {
+            const newRecord = {
+                timestamp: Date.now(),
+                O: scores.O,
+                C: scores.C,
+                E: scores.E,
+                A: scores.A,
+                N: scores.N,
+                dominantTrait: dominant
+            };
+
+            if (isFirebaseConnected && db) {
+                try {
+                    const collectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'submissions');
+                    await addDoc(collectionRef, newRecord);
+                } catch (err) {
+                    console.error("儲存失敗：", err);
+                    saveToMockList(newRecord);
+                }
+            } else {
+                saveToMockList(newRecord);
+            }
+        }
+
+        function saveToMockList(record) {
+            const mockRecord = {
+                id: "S-" + Math.floor(1000 + Math.random() * 9000),
+                time: "剛剛",
+                ...record,
+                trait: record.dominantTrait
+            };
+            mockSubmissions.unshift(mockRecord);
+            updateLecturerDashboard(mockSubmissions);
+        }
+
+        // 更新講師統計儀表板
+        function updateLecturerDashboard(dataList) {
+            // 1. 填答人數
+            adminTotalRespondents.textContent = dataList.length;
+
+            // 2. 特質分析與最高比例核心特質
+            const traitCounts = { O: 0, C: 0, E: 0, A: 0, N: 0 };
+            let sumO = 0, sumC = 0, sumE = 0, sumA = 0, sumN = 0;
+
+            dataList.forEach(item => {
+                if (item.trait) {
+                    traitCounts[item.trait] = (traitCounts[item.trait] || 0) + 1;
+                }
+                sumO += (item.O || 0);
+                sumC += (item.C || 0);
+                sumE += (item.E || 0);
+                sumA += (item.A || 0);
+                sumN += (item.N || 0);
+            });
+
+            const count = dataList.length;
+            const avgO = Math.round(sumO / count);
+            const avgC = Math.round(sumC / count);
+            const avgE = Math.round(sumE / count);
+            const avgA = Math.round(sumA / count);
+            const avgN = Math.round(sumN / count);
+
+            // 計算最熱門的主導特質
+            let maxTraitKey = 'O';
+            let maxCount = -1;
+            for (const key in traitCounts) {
+                if (traitCounts[key] > maxCount) {
+                    maxCount = traitCounts[key];
+                    maxTraitKey = key;
+                }
+            }
+
+            const traitFriendlyNames = {
+                O: '經驗開放 (O)',
+                C: '嚴謹自律 (C)',
+                E: '外向社交 (E)',
+                A: '利他親和 (A)',
+                N: '敏感波動 (N)'
+            };
+            adminTopTrait.textContent = `${traitFriendlyNames[maxTraitKey]} (${maxCount}人)`;
+
+            // 3. 渲染最近名單
+            adminSubmissionsTbody.innerHTML = '';
+            dataList.slice(0, 10).forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="py-2 pl-2 font-mono text-slate-400">${item.id || '匿名者'}</td>
+                    <td class="py-2 text-slate-500">${item.time}</td>
+                    <td class="py-2 text-right pr-2 font-bold ${getTraitColorClass(item.trait)}">${item.trait}型</td>
+                `;
+                adminSubmissionsTbody.appendChild(tr);
+            });
+
+            // 4. 繪製/更新群體平均統計直方圖
+            renderAdminChart([avgO, avgC, avgE, avgA, avgN]);
+        }
+
+        function getTraitColorClass(trait) {
+            switch(trait) {
+                case 'O': return 'text-indigo-400';
+                case 'C': return 'text-amber-400';
+                case 'E': return 'text-sky-400';
+                case 'A': return 'text-emerald-400';
+                case 'N': return 'text-rose-400';
+                default: return 'text-slate-400';
+            }
+        }
+
+        // 講師後台 Bar Chart
+        function renderAdminChart(averages) {
+            const ctx = document.getElementById('adminStatisticsChart').getContext('2d');
+            if (adminChartInstance) {
+                adminChartInstance.destroy();
+            }
+
+            adminChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['O 開放性', 'C 嚴謹性', 'E 外向性', 'A 親和性', 'N 情緒波動'],
+                    datasets: [{
+                        label: '團隊特質平均分',
+                        data: averages,
+                        backgroundColor: [
+                            'rgba(99, 102, 241, 0.75)', // indigo
+                            'rgba(245, 158, 11, 0.75)', // amber
+                            'rgba(14, 165, 233, 0.75)', // sky
+                            'rgba(16, 185, 129, 0.75)', // emerald
+                            'rgba(244, 63, 94, 0.75)'   // rose
+                        ],
+                        borderColor: [
+                            '#6366f1', '#f59e0b', '#0ea5e9', '#10b981', '#f43f5e'
+                        ],
+                        borderWidth: 1,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            min: 0,
+                            max: 100,
+                            ticks: { color: '#94a3b8' },
+                            grid: { color: 'rgba(51, 65, 85, 0.3)' }
+                        },
+                        x: {
+                            ticks: { color: '#cbd5e1', font: { size: 10 } },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 後台摺疊展開與驗證
+        btnToggleAdmin.addEventListener('click', () => {
+            if (isAdminUnlocked) {
+                // 已解鎖則直接切換收合
+                if (adminMainDashboard.classList.contains('hidden')) {
+                    adminMainDashboard.classList.remove('hidden');
+                    toggleAdminText.textContent = "✕ 關閉後台";
+                } else {
+                    adminMainDashboard.classList.add('hidden');
+                    toggleAdminText.textContent = "⚙️ 後台中心";
+                }
+            } else {
+                // 未解鎖展開密碼輸入
+                if (adminAuthZone.classList.contains('hidden')) {
+                    adminAuthZone.classList.remove('hidden');
+                    btnToggleAdmin.textContent = "✕ 取消";
+                    adminPasswordInput.focus();
+                } else {
+                    adminAuthZone.classList.add('hidden');
+                    btnToggleAdmin.textContent = "🔑 進入後台";
+                    authErrorMsg.classList.add('hidden');
+                }
+            }
+        });
+
+        btnSubmitPassword.addEventListener('click', verifyAdminPassword);
+        adminPasswordInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') verifyAdminPassword();
+        });
+
+        function verifyAdminPassword() {
+            const pwd = adminPasswordInput.value.trim();
+            if (pwd === "ocean888") {
+                isAdminUnlocked = true;
+                adminAuthZone.classList.add('hidden');
+                adminMainDashboard.classList.remove('hidden');
+                btnToggleAdmin.classList.remove('bg-slate-800');
+                btnToggleAdmin.classList.add('bg-indigo-600');
+                toggleAdminText.textContent = "✕ 關閉後台";
+                adminPasswordInput.value = '';
+            } else {
+                authErrorMsg.classList.remove('hidden');
+            }
+        }
+
+        btnCloseAdmin.addEventListener('click', () => {
+            adminMainDashboard.classList.add('hidden');
+            toggleAdminText.textContent = "⚙️ 後台中心";
+        });
+
+        btnResetDemo.addEventListener('click', () => {
+            mockSubmissions = [
+                { id: "S-8742", time: "10分前", O: 85, C: 45, E: 90, A: 70, N: 30, trait: "E" },
+                { id: "S-5192", time: "30分前", O: 40, C: 80, E: 35, A: 60, N: 45, trait: "C" },
+                { id: "S-3345", time: "1小時前", O: 90, C: 60, E: 50, A: 85, N: 55, trait: "O" },
+                { id: "S-9011", time: "2小時前", O: 65, C: 75, E: 70, A: 90, N: 25, trait: "A" }
+            ];
+            updateLecturerDashboard(mockSubmissions);
+            showModal("重置成功", "模擬資料庫已恢復初始狀態。");
+        });
+
+        // 測驗流程邏輯
+        btnStart.addEventListener('click', startQuiz);
+        btnPrev.addEventListener('click', navigatePrevious);
+        btnSkip.addEventListener('click', navigateNext);
+        btnRestart.addEventListener('click', restartQuiz);
+
+        optionButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const scoreValue = parseInt(button.getAttribute('data-value'), 10);
+                selectOption(scoreValue);
+            });
+        });
+
+        function startQuiz() {
+            startScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            currentIndex = 0;
+            userAnswers = Array(questions.length).fill(null);
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const currentQuestion = questions[currentIndex];
+            questionText.textContent = `${currentIndex + 1}. ${currentQuestion.text}`;
+            
+            const progressPct = Math.round(((currentIndex + 1) / questions.length) * 100);
+            progressText.textContent = `題目 ${currentIndex + 1} / ${questions.length}`;
+            progressPercentage.textContent = `${progressPct}%`;
+            progressBar.style.width = `${progressPct}%`;
+
+            // 【防殘留核心】清空或回復按鈕的選取狀態。
+            const savedValue = userAnswers[currentIndex];
+            
+            optionButtons.forEach(button => {
+                const btnVal = parseInt(button.getAttribute('data-value'), 10);
+                const dot = button.querySelector('.dot');
+                
+                if (savedValue !== null && btnVal === savedValue) {
+                    button.classList.remove('border-slate-100', 'bg-white');
+                    button.classList.add('border-indigo-600', 'bg-indigo-50/50');
+                    dot.classList.remove('scale-0');
+                    dot.classList.add('scale-100');
+                } else {
+                    button.classList.remove('border-indigo-600', 'bg-indigo-50/50');
+                    button.classList.add('border-slate-100', 'bg-white');
+                    dot.classList.remove('scale-100');
+                    dot.classList.add('scale-0');
+                }
+            });
+
+            if (currentIndex === 0) {
+                btnPrev.classList.add('opacity-40', 'pointer-events-none');
+            } else {
+                btnPrev.classList.remove('opacity-40', 'pointer-events-none');
+            }
+
+            btnSkip.textContent = savedValue !== null ? "下一題" : "暫時跳過";
+        }
+
+        function selectOption(val) {
+            userAnswers[currentIndex] = val;
+
+            optionButtons.forEach(button => {
+                const btnVal = parseInt(button.getAttribute('data-value'), 10);
+                const dot = button.querySelector('.dot');
+                if (btnVal === val) {
+                    button.classList.remove('border-slate-100', 'bg-white');
+                    button.classList.add('border-indigo-600', 'bg-indigo-50/50');
+                    dot.classList.remove('scale-0');
+                    dot.classList.add('scale-100');
+                } else {
+                    button.classList.remove('border-indigo-600', 'bg-indigo-50/50');
+                    button.classList.add('border-slate-100', 'bg-white');
+                    dot.classList.remove('scale-100');
+                    dot.classList.add('scale-0');
+                }
+            });
+
+            // 觸控反應延遲，給予良好視覺回饋後自動前進
+            setTimeout(() => {
+                navigateNext();
+            }, 220);
+        }
+
+        function navigateNext() {
+            if (currentIndex < questions.length - 1) {
+                currentIndex++;
+                renderQuestion();
+            } else {
+                const unanswered = userAnswers.indexOf(null);
+                if (unanswered !== -1) {
+                    showModal("提示", `您還有題目尚未作答唷！我們帶您去第 ${unanswered + 1} 題補填。`, () => {
+                        currentIndex = unanswered;
+                        renderQuestion();
+                    });
+                } else {
+                    calculateResults();
+                }
+            }
+        }
+
+        function navigatePrevious() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                renderQuestion();
+            }
+        }
+
+        // 提示對話框 (不使用 window.alert)
+        function showModal(title, message, callback) {
+            const modalDiv = document.createElement('div');
+            modalDiv.className = 'fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50';
+            modalDiv.innerHTML = `
+                <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 border border-slate-100">
+                    <h4 class="font-bold text-slate-900 text-lg">${title}</h4>
+                    <p class="text-slate-500 text-sm leading-relaxed">${message}</p>
+                    <button id="modal-ok" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl text-sm transition">
+                        我知道了
+                    </button>
+                </div>
+            `;
+            document.body.appendChild(modalDiv);
+            document.getElementById('modal-ok').addEventListener('click', () => {
+                modalDiv.remove();
+                if (callback) callback();
+            });
+        }
+
+        // 計算統計
+        function calculateResults() {
+            const scoreSum = { O: 0, C: 0, E: 0, A: 0, N: 0 };
+            
+            questions.forEach((q, idx) => {
+                const rawAns = userAnswers[idx];
+                let processedScore = rawAns;
+                
+                if (q.scoreSign === -1) {
+                    processedScore = 6 - rawAns; // 反向計分
+                }
+                scoreSum[q.trait] += processedScore;
+            });
+
+            const finalScores = {};
+            for (const trait in scoreSum) {
+                const rawScore = scoreSum[trait];
+                const pct = Math.round(((rawScore - 4) / 16) * 100);
+                finalScores[trait] = pct;
+            }
+
+            // 決定主導特質
+            let maxTrait = 'O';
+            let maxVal = -1;
+            for (const trait in finalScores) {
+                if (trait !== 'N' && finalScores[trait] > maxVal) {
+                    maxVal = finalScores[trait];
+                    maxTrait = trait;
+                }
+            }
+
+            // 實時保存到雲端資料庫中
+            saveSubmission(finalScores, maxTrait);
+
+            // 繪製與呈現結果
+            renderResultsView(finalScores, maxTrait);
+        }
+
+        function renderResultsView(scores, maxTrait) {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+
+            const traits = ['O', 'C', 'E', 'A', 'N'];
+            traits.forEach(trait => {
+                const pct = scores[trait];
+                document.getElementById(`val-${trait.toLowerCase()}`).textContent = `${pct}%`;
+                document.getElementById(`pointer-${trait.toLowerCase()}`).style.left = `${pct}%`;
+                document.getElementById(`label-${trait.toLowerCase()}-score`).textContent = `${pct}%`;
+            });
+
+            const traitNames = {
+                O: '經驗開放型 (富有創意與求知慾)',
+                C: '嚴謹高效型 (自律且富有責任感)',
+                E: '外向活躍型 (熱情洋溢並充滿社交能量)',
+                A: '利他守護型 (極具同理心與和諧度)'
+            };
+            const primaryBadgeText = `核心特質傾向：${traitNames[maxTrait] || '均衡發展型'}`;
+            document.getElementById('primary-trait-badge').textContent = primaryBadgeText;
+
+            // 繪製雷達圖
+            drawRadar(scores);
+
+            // 動態生成深度報告文字與建議
+            generateReportDetails(scores);
+        }
+
+        // 雷達圖繪製 (Chart.js)
+        function drawRadar(scores) {
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            if (radarChartInstance) {
+                radarChartInstance.destroy();
+            }
+
+            radarChartInstance = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['O - 開放性', 'C - 嚴謹性', 'E - 外向性', 'A - 親和性', 'N - 情緒波動性'],
+                    datasets: [{
+                        label: '您的人格輪廓',
+                        data: [scores.O, scores.C, scores.E, scores.A, scores.N],
+                        backgroundColor: 'rgba(79, 70, 229, 0.15)',
+                        borderColor: 'rgba(79, 70, 229, 1)',
+                        borderWidth: 3,
+                        pointBackgroundColor: 'rgba(79, 70, 229, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(79, 70, 229, 1)',
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        r: {
+                            angleLines: { color: 'rgba(226, 232, 240, 0.8)' },
+                            grid: { color: 'rgba(226, 232, 240, 0.8)' },
+                            pointLabels: { color: '#1e293b', font: { size: 11, weight: 'bold' } },
+                            suggestedMin: 0,
+                            suggestedMax: 100,
+                            ticks: {
+                                stepSize: 20,
+                                showLabelBackdrop: false,
+                                font: { size: 8, color: '#94a3b8' }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function generateReportDetails(scores) {
+            const container = document.getElementById('analysis-text-container');
+            const sugContainer = document.getElementById('suggestions-container');
+            container.innerHTML = '';
+            sugContainer.innerHTML = '';
+
+            const O_text = scores.O > 60 
+                ? "<strong>💡 開放性高（高探索）：</strong>您擁有一顆高度好奇的心，樂於接受新思想、藝術與多元的文化洗禮。您不拘泥於傳統，喜歡以獨特創新的視角理解世界，是一個極佳的點子發想者。不過，有時可能過於追求新奇而忽視了瑣碎但重要的現實工作。"
+                : "<strong>⚙️ 開放性低（務實專注）：</strong>您是一個非常實際、腳踏實地的人。比起虛無飄渺的哲學探討，您更偏好具體、立即可證實的實務資訊。您尊重傳統與既定規範，在熟悉的框架中能展現高度效率，但也可能在面對急劇且強烈的變革時感到一絲排斥。";
+
+            const C_text = scores.C > 60
+                ? "<strong>🎯 嚴謹性高（高度自律）：</strong>您展現了極佳的自我約束與目標導向能力。您做事有條不紊，責任感強烈，無論是在工作中或生活規劃，您都是大家最可靠的後盾。但需要注意，過度追求完美可能讓您陷入過大壓力，或對他人的散漫感到容忍度低。"
+                : "<strong>🌿 嚴謹性低（靈活隨興）：</strong>您不喜歡受到條條框框的限制，喜歡隨遇而安。這種靈活性讓您在面對突發變故時適應力極強，不會因計畫打亂而崩潰。但您可能也常深受拖延症所苦，或被指責「缺乏持之以恆的定力」。";
+
+            const E_text = scores.E > 60
+                ? "<strong>⚡ 外向性高（社交發電機）：</strong>您極易從人際互動中獲取能量，在派對、會面或團隊協作中往往顯得活力四射。您通常健談、主動且富有熱情，能輕易帶動現場氣氛。然而，需要學習在喧鬧後留給自己沉澱、安靜獨處的時間。"
+                : "<strong>🌙 外向性低（內斂沉靜）：</strong>您的能量主要來自內省與獨處。您不一定排斥社交，但比起廣泛的應酬，您更偏好與一兩位摯友進行深度的傾心對話。您做事沉穩、深思熟慮，在吵雜的環境下容易感到精力被快速抽空。";
+
+            const A_text = scores.A > 60
+                ? "<strong>🤝 親和性高（利他大師）：</strong>您天生具備同理心與溫暖特質，重視人際間的和諧。您樂於助人、容易信任別人，因此身邊的人總覺得您容易親近。不過，過高的親和性有時會讓您變成「討好型人格」，難以開口拒絕他人無理的要求。"
+                : "<strong>🧩 親和性低（理性競爭）：</strong>您在人際互動中偏向理性、客觀且實事求是。您不會為了取悅他人而妥協原則，在需要果斷決策或激烈競爭的環境（如商談、辯論）中表現極佳。但有時過於直白坦率的言行，可能會被周遭人誤讀為冷漠或挑剔。";
+
+            const N_text = scores.N > 60
+                ? "<strong>🌪️ 情緒波動高（敏感細膩）：</strong>您對外部環境的威脅、壓力及他人的情緒轉變有極度敏銳的感知。雖然這使您具備高同理心與藝術鑑賞的敏感度，但過度活躍的警報機制也極易讓您陷入焦慮、內耗或負面思考中。"
+                : "<strong>🛡️ 情緒波動低（沉穩如山）：</strong>您具備強大的情感穩定度，即便在狂風暴雨般的壓力環境中，依然能維持情緒的平衡與放鬆。您不易被負面情緒擊倒，抗壓性極佳。但有時這也會讓您顯得對他人的痛苦有些遲鈍。";
+
+            container.innerHTML += `<p class="p-4 bg-slate-50 rounded-2xl border border-slate-100">${O_text}</p>`;
+            container.innerHTML += `<p class="p-4 bg-slate-50 rounded-2xl border border-slate-100">${C_text}</p>`;
+            container.innerHTML += `<p class="p-4 bg-slate-50 rounded-2xl border border-slate-100">${E_text}</p>`;
+            container.innerHTML += `<p class="p-4 bg-slate-50 rounded-2xl border border-slate-100">${A_text}</p>`;
+            container.innerHTML += `<p class="p-4 bg-slate-50 rounded-2xl border border-slate-100">${N_text}</p>`;
+
+            const suggestions = [];
+            
+            if (scores.O > 60) {
+                suggestions.push({ title: "將創意轉化為實際成果", desc: "您有許多絕妙靈感，但建議尋找一位『執行力強』的夥伴，或每週撥出兩小時，專門為您的奇思妙想訂定具體可行的實施步驟。" });
+            } else {
+                suggestions.push({ title: "刻意練習打破舒適圈", desc: "您喜歡穩定，但時代變化迅速。試著每月閱讀一本全新領域的書籍，或安排一場無規劃的隨性小旅行，提升抗風險應變力。" });
+            }
+
+            if (scores.C > 60) {
+                suggestions.push({ title: "放過完美主義的自己", desc: "過度的自律容易伴隨高壓力。請試著在行事曆中，刻意安排一整天『無所事事、不做任何計畫』的完全放鬆時間。" });
+            } else {
+                suggestions.push({ title: "善用外部工具對抗拖延", desc: "當遇到大任務時，嘗試將其拆解成僅需『2分鐘即可完成』的小步驟，並使用蕃茄鐘工作法強迫自己跨出起跑的第一步。" });
+            }
+
+            if (scores.E > 60) {
+                suggestions.push({ title: "練習有質量的留白", desc: "有時候『安靜不語』也是力量。嘗試在團體會議中，先傾聽他人發言 5 分鐘，自己再做總結，能讓您更有深度與說服力。" });
+            } else {
+                suggestions.push({ title: "建立少而精的充電機制", desc: "不必強迫自己去迎合所有社交場合。當感覺社交能量耗盡時，大膽並禮貌地拒絕邀約，留一個晚上给自己泡澡或閱讀。" });
+            }
+
+            if (scores.A > 60) {
+                suggestions.push({ title: "練習『溫柔地拒絕』", desc: "照顧他人前請先照顧好自己。當他人要求超出底線時，嘗試說：『我很想幫忙，但我目前的精力/時間已滿，這次無法配合。』" });
+            } else {
+                suggestions.push({ title: "多點主動的情感同理", desc: "在表達反對意見前，先對對方的心情做一句簡單的同理認同（如：『我完全明白這對你很重要...』），可大幅降低溝通阻力。" });
+            }
+
+            if (scores.N > 60) {
+                suggestions.push({ title: "練習正念與大腦停損", desc: "容易焦慮是天生的天賦（代表危機預知強）。但當腦中瘋狂反芻負面想法時，請立刻起身散步 10 分鐘，中斷負面迴路。" });
+            } else {
+                suggestions.push({ title: "提升情感共鳴敏感度", desc: "因為您的情緒沉穩，有時在伴侶、家人情緒崩潰時，您可能會顯得太像在『講大道理』。試著此時只傾聽與陪伴即可。" });
+            }
+
+            suggestions.forEach(sug => {
+                sugContainer.innerHTML += `
+                    <div class="bg-slate-800 p-5 rounded-2xl border border-slate-700/60 flex flex-col justify-between">
+                        <h4 class="font-bold text-indigo-300 text-sm md:text-base mb-2 flex items-center space-x-2">
+                            <span class="w-1.5 h-1.5 bg-indigo-400 rounded-full"></span>
+                            <span>${sug.title}</span>
+                        </h4>
+                        <p class="text-xs md:text-sm text-slate-300 leading-relaxed">${sug.desc}</p>
+                    </div>
+                `;
+            });
+        }
+
+        function restartQuiz() {
+            resultScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            currentIndex = 0;
+            userAnswers = Array(questions.length).fill(null);
+        }
+
+        // 初始化
+        window.onload = function() {
+            connectFirebase();
+        }
+    </script>
+</body>
+</html>
